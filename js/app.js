@@ -20,12 +20,12 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 function renderDashboard() {
   document.getElementById('dashboard').classList.remove('hidden');
 
-  procesarDatos();   // capa de procesamiento
-  KPIs();            // indicadores clave
-  Graficas();        // gráficas + tendencia
-  renderTable();     // tabla de detalle
-  KPIsHistoricos();  // cierre mensual
-  AnalisisIA();      // análisis inteligente
+  try { procesarDatos(); } catch (e) { console.error('procesarDatos:', e); }
+  try { KPIs(); }            catch (e) { console.error('KPIs:', e); }
+  try { Graficas(); }        catch (e) { console.error('Graficas:', e); }
+  try { renderTable(); }     catch (e) { console.error('renderTable:', e); }
+  try { KPIsHistoricos(); }  catch (e) { console.error('KPIsHistoricos:', e); }
+  try { AnalisisIA(); }      catch (e) { console.error('AnalisisIA:', e); }
 }
 
 // ─── Mapeo usuario → email de Firebase (agregar más cuentas aquí si se necesita) ──

@@ -128,8 +128,14 @@ function _generarInsights() {
   // 7. Tipo de equipo con mayor cantidad de vencidos (usa clasificación)
   const porTipoVenc = {};
   cf.filter(r => r._cls && r._cls.vencido).forEach(r => {
-    const cfg = classifyTipo(getValue(r, 'Tipo'));
-    const label = cfg ? cfg.label.replace('\n', ' ') : 'Otros';
+    const tipo = getValue(r, 'Tipo') || 'Otros';
+    let label = 'Otros';
+    if (typeof classifyTipo === 'function') {
+      const cfg = classifyTipo(tipo);
+      label = cfg ? cfg.label.replace('\n', ' ') : 'Otros';
+    } else {
+      label = tipo;
+    }
     porTipoVenc[label] = (porTipoVenc[label] || 0) + 1;
   });
   const tiposConVenc = Object.keys(porTipoVenc);
