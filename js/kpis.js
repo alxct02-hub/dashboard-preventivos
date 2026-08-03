@@ -13,7 +13,6 @@ function KPIs() {
 
   // Nuevos — FASE 3
   document.getElementById('kpiTolerancia').textContent = m.enTolerancia;
-  document.getElementById('kpiBacklog').textContent = m.heredados;   // heredados = mes > mesKPI y pendiente
   document.getElementById('kpiReprogramados').textContent = m.reprogramados;
   document.getElementById('kpiPctTolerancia').textContent = fmtPct(m.pctTolerancia);
   document.getElementById('kpiIndiceDesempeno').textContent = fmtPct(m.indiceDesempeno);
