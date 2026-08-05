@@ -77,53 +77,111 @@ function _graficaPlanta() {
   });
 }
 
-// FASE 5: Tendencia mensual — barras apiladas + línea % cumplimiento
+// Tendencia mensual — Servicios Tipo C por tipo de unidad (Programados vs Ejecutados)
 function _graficaTendencia() {
-  const meses = Object.keys(APP.metricasPorMes).sort(sortMesAño);
-  if (meses.length === 0) return;
+  const tipoCData = APP.clasificadosFiltrados.filter(r => {
+    const t = getValue(r, 'Tipo mtto').trim().toUpperCase();
+    return t === 'C' || t.includes('TIPO C');
+  });
 
-  const ejData   = meses.map(m => APP.metricasPorMes[m].ejecutados);
-  const tolData  = meses.map(m => APP.metricasPorMes[m].tolerancia);
-  const vencData = meses.map(m => APP.metricasPorMes[m].pendientes);
-  const cumplData = meses.map(m => {
-    const d = APP.metricasPorMes[m];
-    // Usar el % fijo si el mes fue cerrado; sino calcular en vivo
-    return d.esHistorico && d.cumplFijo !== undefined
-      ? d.cumplFijo
-      : pct(d.ejecutados + d.tolerancia, d.programados);
+  const meses = [...new Set(tipoCData.map(mesAñoKey).filter(Boolean))].sort(sortMesAño);
+
+  if (meses.length === 0) {
+    APP.charts.tendencia = new Chart(document.getElementById('chartTendencia'), {
+      type: 'bar',
+      data: { labels: [], datasets: [] },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          subtitle: { display: true, text: 'No hay servicios Tipo C en los datos filtrados', padding: { top: 20 } }
+        }
+      }
+    });
+    return;
+  }
+
+  const tiposUnidad = [...new Set(tipoCData.map(r => getValue(r, 'Tipo') || 'Sin tipo'))].sort();
+  const palette = ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#6366f1', '#14b8a6', '#f97316', '#84cc16'];
+
+  const datasets = [];
+  tiposUnidad.forEach((tipo, i) => {
+    const color = palette[i % palette.length];
+    datasets.push({
+      label: `${tipo} - Programados`,
+      data: meses.map(m => tipoCData.filter(r =>
+        mesAñoKey(r) === m && (getValue(r, 'Tipo') || 'Sin tipo') === tipo
+      ).length),
+      backgroundColor: color,
+      stack: 'Programados',
+      borderRadius: 2,
+    });
+    datasets.push({
+      label: `${tipo} - Ejecutados`,
+      data: meses.map(m => tipoCData.filter(r =>
+        mesAñoKey(r) === m && (getValue(r, 'Tipo') || 'Sin tipo') === tipo && r._cls.ejecutado
+      ).length),
+      backgroundColor: color + '99',
+      stack: 'Ejecutados',
+      borderRadius: 2,
+    });
   });
 
   APP.charts.tendencia = new Chart(document.getElementById('chartTendencia'), {
     type: 'bar',
-    data: {
-      labels: meses,
-      datasets: [
-        { label: 'Ejecutados',   data: ejData,   backgroundColor: '#22c55e', stack: 's', borderRadius: 2 },
-        { label: 'Tolerancia',   data: tolData,  backgroundColor: '#f59e0b', stack: 's', borderRadius: 2 },
-        { label: 'Vencidos',     data: vencData, backgroundColor: '#ef4444', stack: 's', borderRadius: 2 },
-        {
-          label: '% Ejecutados',
-          data: cumplData,
-          type: 'line',
-          yAxisID: 'y2',
-          borderColor: '#1e3a5f',
-          backgroundColor: 'rgba(30,58,95,0.08)',
-          borderWidth: 2.5,
-          pointBackgroundColor: '#1e3a5f',
-          pointRadius: 4,
-          tension: 0.4,
-          fill: false,
-        }
-      ]
-    },
+    data: { labels: meses, datasets },
     options: {
       responsive: true,
       interaction: { mode: 'index' },
       scales: {
-        y:  { stacked: true, title: { display: true, text: 'Servicios' }, beginAtZero: true },
-        y2: { position: 'right', min: 0, max: 100, title: { display: true, text: '% Ejecutaos' }, grid: { drawOnChartArea: false } }
+        x: { stacked: true },
+        y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Servicios Tipo C' } }
       },
-      plugins: { legend: { position: 'bottom' } }
-    }
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            font: { size: 11 },
+            boxWidth: 14,
+            generateLabels: (chart) =>
+              chart.data.datasets
+                .map((ds, i) => ({
+                  text: ds.label.replace(' - Programados', ''),
+                  fillStyle: ds.backgroundColor,
+                  strokeStyle: ds.backgroundColor,
+                  lineWidth: 0,
+                  hidden: ds.hidden,
+                  index: i,
+                }))
+                .filter((_, i) => i % 2 === 0),
+          },
+          onClick: (e, item, legend) => {
+            const chart = legend.chart;
+            const progIdx = item.index;
+            const ejecIdx = progIdx + 1;
+            const hidden = !chart.data.datasets[progIdx].hidden;
+            chart.data.datasets[progIdx].hidden = hidden;
+            if (chart.data.datasets[ejecIdx]) chart.data.datasets[ejecIdx].hidden = hidden;
+            chart.update();
+          },
+        },
+        tooltip: {
+          callbacks: {
+            afterTitle: (items) => {
+              const mes = items[0].label;
+              const prog = tipoCData.filter(r => mesAñoKey(r) === mes).length;
+              const ejec = tipoCData.filter(r => mesAñoKey(r) === mes && r._cls.ejecutado).length;
+              return [
+                '',
+                `Total programados: ${prog}`,
+                `Ejecutados: ${ejec}`,
+                `No cumplidos: ${prog - ejec}`,
+                `Cumplimiento: ${fmtPct(pct(ejec, prog))}`,
+              ];
+            },
+          },
+        },
+      },
+    },
   });
 }
