@@ -175,7 +175,7 @@ function _graficaTendencia() {
                 '',
                 `Total programados: ${prog}`,
                 `Ejecutados: ${ejec}`,
-                `No cumplidos: ${prog - ejec}`,
+                `Reprogramados: ${prog - ejec}`,
                 `Cumplimiento: ${fmtPct(pct(ejec, prog))}`,
               ];
             },
