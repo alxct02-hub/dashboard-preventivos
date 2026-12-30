@@ -3,15 +3,12 @@
 function Configuracion() {
   const años = [...new Set(APP.allData.map(r => normalizarAño(getValue(r, 'Año'))).filter(Boolean))]
     .sort((a, b) => Number(b) - Number(a));
-  const meses = [...new Set(APP.allData.map(mesAñoKey).filter(Boolean))].sort(sortMesAño);
 
   document.getElementById('anioFilter').innerHTML =
     '<option value="">Todos los años</option>' +
     años.map(año => `<option value="${año}">${año}</option>`).join('');
 
-  document.getElementById('mesFilter').innerHTML =
-    '<option value="">Todos los meses</option>' +
-    meses.map(m => `<option value="${m}">${m}</option>`).join('');
+  actualizarOpcionesMes();
 
   const plantas = [...new Set(APP.allData.map(r => getValue(r, 'Ubicación')).filter(Boolean))].sort();
   document.getElementById('plantaFilter').innerHTML =
@@ -35,7 +32,24 @@ function Configuracion() {
   });
 }
 
-function filterAndRender() {
+function actualizarOpcionesMes() {
+  const anio = document.getElementById('anioFilter')?.value || '';
+  const mesSeleccionado = document.getElementById('mesFilter')?.value || '';
+  const meses = [...new Set(APP.allData.map(mesAñoKey).filter(Boolean))]
+    .filter(mes => !anio || normalizarAño(mes.split('/')[1]) === anio)
+    .sort(sortMesAño);
+  const mesFilter = document.getElementById('mesFilter');
+
+  if (!mesFilter) return;
+  mesFilter.innerHTML =
+    '<option value="">Todos los meses</option>' +
+    meses.map(mes => `<option value="${mes}">${mes}</option>`).join('');
+  mesFilter.value = meses.includes(mesSeleccionado) ? mesSeleccionado : '';
+}
+
+function filterAndRender(event) {
+  if (event?.target?.id === 'anioFilter') actualizarOpcionesMes();
+
   const anio   = document.getElementById('anioFilter').value;
   const mes    = document.getElementById('mesFilter').value;
   const planta = document.getElementById('plantaFilter').value;
@@ -50,12 +64,18 @@ function filterAndRender() {
     (!taller || getValue(row, 'Taller') === taller)
   );
   renderDashboard();
+
+  if (event?.target?.id === 'anioFilter' && document.getElementById('tab-historial')?.classList.contains('active')) {
+    inicializarFiltrosHistorial();
+    filtrarHistorial();
+  }
 }
 
 function resetFilters() {
   ['anioFilter', 'mesFilter', 'plantaFilter', 'tipoFilter', 'tallerFilter'].forEach(id => {
     document.getElementById(id).value = '';
   });
+  actualizarOpcionesMes();
   APP.filteredData = [...APP.allData];
   renderDashboard();
 }

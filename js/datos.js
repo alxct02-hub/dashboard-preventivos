@@ -357,6 +357,8 @@ let _historialFiltrado = [];
 function inicializarFiltrosHistorial() {
   const selUbicacion = document.getElementById('histFiltroUbicacion');
   const selMes       = document.getElementById('histFiltroMes');
+  const anio         = document.getElementById('anioFilter')?.value || '';
+  const mesSeleccionado = selMes?.value || '';
 
   if (!selUbicacion || !selMes) return;
 
@@ -365,15 +367,16 @@ function inicializarFiltrosHistorial() {
   selUbicacion.innerHTML = '<option value="">Todas las plantas</option>' +
     ubicaciones.map(u => `<option value="${u}">${u}</option>`).join('');
 
-  // Meses únicos (solo 2026)
   const meses = [...new Set(APP.allData.map(mesAñoKey).filter(Boolean))]
-    .filter(m => { const a = m.split('/')[1]; return a === '26' || a === '2026'; })
+    .filter(m => !anio || normalizarAño(m.split('/')[1]) === anio)
     .sort((a, b) => sortMesAño(b, a));
   selMes.innerHTML = '<option value="">Todos los meses</option>' +
     meses.map(m => `<option value="${m}">${m}</option>`).join('');
+  selMes.value = meses.includes(mesSeleccionado) ? mesSeleccionado : '';
 }
 
 function filtrarHistorial() {
+  const anio      = document.getElementById('anioFilter')?.value || '';
   const ubicacion = document.getElementById('histFiltroUbicacion')?.value || '';
   const equipo    = document.getElementById('histFiltroEquipo')?.value.trim().toLowerCase() || '';
   const mes       = document.getElementById('histFiltroMes')?.value || '';
@@ -383,6 +386,7 @@ function filtrarHistorial() {
     const estatus = (getValue(r, 'Estatus') ?? '').toString().toLowerCase().trim();
     if (estatus !== 'ejecutado') return false;
 
+    if (anio && normalizarAño(getValue(r, 'Año')) !== anio) return false;
     if (ubicacion && getValue(r, 'Ubicación') !== ubicacion) return false;
     if (equipo) {
       const cod = (getValue(r, 'Economico') || getValue(r, 'Equipo') || '').toString().toLowerCase();

@@ -15,11 +15,17 @@ function renderIndicadoresMensuales() {
   if (!contenedor) return;
 
   const anioSeleccionado = document.getElementById('anioFilter')?.value || '';
-  const filas = (APP.clasificados.length ? APP.clasificados : APP.allData.map(r => ({ ...r, _cls: clasificarServicio(r) })))
-    .filter(r => !anioSeleccionado || normalizarAño(getValue(r, 'Año')) === anioSeleccionado);
+  const mesSeleccionado = document.getElementById('mesFilter')?.value || '';
+  const filas = APP.clasificadosFiltrados.filter(r =>
+    (!anioSeleccionado || normalizarAño(getValue(r, 'Año')) === anioSeleccionado) &&
+    (!mesSeleccionado || mesAñoKey(r) === mesSeleccionado)
+  );
   const meses = [...new Set(filas.map(mesAñoKey).filter(Boolean))].sort(sortMesAño);
 
-  if (badge) badge.textContent = anioSeleccionado ? `Año ${anioSeleccionado}` : 'Todos los años';
+  if (badge) {
+    const periodo = mesSeleccionado ? mesSeleccionado : (anioSeleccionado ? `Año ${anioSeleccionado}` : 'Todos los años');
+    badge.textContent = periodo;
+  }
   if (meses.length === 0) {
     contenedor.innerHTML = '<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 text-center text-gray-400">No hay servicios para calcular los indicadores mensuales.</div>';
     return;
@@ -49,6 +55,7 @@ function _renderIndicadorMes(mes, filas) {
 
 function _calcularGrupo(filas, categorias) {
   const registros = {};
+  const incluirUbicacion = categorias.some(categoria => ['generadores', 'trascavos', 'plantas', 'buggys'].includes(categoria));
   categorias.forEach(categoria => {
     const categoriaFilas = filas.filter(r => _clasificarTipoIndicador(r) === categoria);
     const programados = categoriaFilas.length;
@@ -60,8 +67,10 @@ function _calcularGrupo(filas, categorias) {
       programados,
       ejecutados,
       tolerancia,
+      toleranciaDetalles: categoriaFilas.filter(r => r._cls.tolerancia).map(r => _detalleEquipoIndicador(r, incluirUbicacion)),
       ok,
       vencidos,
+      vencidosDetalles: categoriaFilas.filter(r => r._cls.vencido).map(r => _detalleEquipoIndicador(r, incluirUbicacion)),
       porcentaje: pct(ok, programados),
     };
   });
@@ -145,8 +154,8 @@ function _renderFilaIndicador(categoria, registro, grupo) {
       <td class="p-3 font-medium">${concepto}</td>
       <td class="p-3 text-center">${registro.programados}</td>
       <td class="p-3 text-center text-green-700">${registro.ejecutados}</td>
-      <td class="p-3 text-center text-amber-600">${registro.tolerancia}</td>
-      <td class="p-3 text-center text-red-600">${registro.vencidos}</td>
+      <td class="p-3 text-center text-amber-600">${_detalleCantidadIndicador(registro.tolerancia, registro.toleranciaDetalles)}</td>
+      <td class="p-3 text-center text-red-600">${_detalleCantidadIndicador(registro.vencidos, registro.vencidosDetalles)}</td>
       <td class="p-3 text-center font-bold">${_mostrarPorcentaje(registro.porcentaje, registro.programados > 0)}</td>
     </tr>`;
   }
@@ -155,9 +164,20 @@ function _renderFilaIndicador(categoria, registro, grupo) {
     <td class="p-3 font-medium">${concepto}</td>
     <td class="p-3 text-center">${registro.programados}</td>
     <td class="p-3 text-center text-green-700">${registro.ok}</td>
-    <td class="p-3 text-center text-red-600">${registro.vencidos}</td>
+    <td class="p-3 text-center text-red-600">${_detalleCantidadIndicador(registro.vencidos, registro.vencidosDetalles)}</td>
     <td class="p-3 text-center font-bold">${_mostrarPorcentaje(registro.porcentaje, registro.programados > 0)}</td>
   </tr>`;
+}
+
+function _detalleEquipoIndicador(row, incluirUbicacion) {
+  const equipo = getValue(row, 'Economico') || getValue(row, 'Equipo') || '—';
+  const ubicacion = incluirUbicacion ? getValue(row, 'Ubicación') : '';
+  return _textoIndicador([equipo, ubicacion].filter(Boolean).join(', '));
+}
+
+function _detalleCantidadIndicador(cantidad, detalles) {
+  if (!cantidad) return '0';
+  return detalles.length ? `${cantidad} (${detalles.join(', ')})` : String(cantidad);
 }
 
 function _renderCalificacion(promedio, puntosMaximos) {
