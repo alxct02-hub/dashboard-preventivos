@@ -1,7 +1,13 @@
 // js/configuracion.js — Configuracion: filtros y selectores
 
 function Configuracion() {
+  const años = [...new Set(APP.allData.map(r => normalizarAño(getValue(r, 'Año'))).filter(Boolean))]
+    .sort((a, b) => Number(b) - Number(a));
   const meses = [...new Set(APP.allData.map(mesAñoKey).filter(Boolean))].sort(sortMesAño);
+
+  document.getElementById('anioFilter').innerHTML =
+    '<option value="">Todos los años</option>' +
+    años.map(año => `<option value="${año}">${año}</option>`).join('');
 
   document.getElementById('mesFilter').innerHTML =
     '<option value="">Todos los meses</option>' +
@@ -22,7 +28,7 @@ function Configuracion() {
     '<option value="">Todos los talleres</option>' +
     talleres.map(t => `<option value="${t}">${t}</option>`).join('');
 
-  ['mesFilter', 'plantaFilter', 'tipoFilter', 'tallerFilter'].forEach(id => {
+  ['anioFilter', 'mesFilter', 'plantaFilter', 'tipoFilter', 'tallerFilter'].forEach(id => {
     const el = document.getElementById(id);
     el.removeEventListener('change', filterAndRender);
     el.addEventListener('change', filterAndRender);
@@ -30,12 +36,14 @@ function Configuracion() {
 }
 
 function filterAndRender() {
+  const anio   = document.getElementById('anioFilter').value;
   const mes    = document.getElementById('mesFilter').value;
   const planta = document.getElementById('plantaFilter').value;
   const tipo   = document.getElementById('tipoFilter').value;
   const taller = document.getElementById('tallerFilter').value;
 
   APP.filteredData = APP.allData.filter(row =>
+    (!anio   || normalizarAño(getValue(row, 'Año')) === anio) &&
     (!mes    || mesAñoKey(row) === mes) &&
     (!planta || getValue(row, 'Ubicación') === planta) &&
     (!tipo   || getValue(row, 'Tipo') === tipo) &&
@@ -45,7 +53,7 @@ function filterAndRender() {
 }
 
 function resetFilters() {
-  ['mesFilter', 'plantaFilter', 'tipoFilter', 'tallerFilter'].forEach(id => {
+  ['anioFilter', 'mesFilter', 'plantaFilter', 'tipoFilter', 'tallerFilter'].forEach(id => {
     document.getElementById(id).value = '';
   });
   APP.filteredData = [...APP.allData];

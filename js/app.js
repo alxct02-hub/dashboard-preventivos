@@ -13,6 +13,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
       inicializarFiltrosHistorial();
       filtrarHistorial();
     }
+    if (btn.dataset.tab === 'indicadores') renderIndicadoresMensuales();
   });
 });
 
@@ -26,6 +27,7 @@ function renderDashboard() {
   try { renderTable(); }     catch (e) { console.error('renderTable:', e); }
   try { KPIsHistoricos(); }  catch (e) { console.error('KPIsHistoricos:', e); }
   try { AnalisisIA(); }      catch (e) { console.error('AnalisisIA:', e); }
+  try { renderIndicadoresMensuales(); } catch (e) { console.error('IndicadoresMensuales:', e); }
 }
 
 // ─── Mapeo usuario → email de Firebase (agregar más cuentas aquí si se necesita) ──

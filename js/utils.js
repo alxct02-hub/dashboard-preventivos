@@ -52,6 +52,14 @@ function esVencido(row) {
   return !esEjecutado(row) && !esEnTolerancia(row);
 }
 
+function normalizarAño(valor) {
+  const año = String(valor ?? '').trim();
+  if (!año) return '';
+  const numero = parseInt(año, 10);
+  if (isNaN(numero)) return año;
+  return numero < 100 ? String(2000 + numero) : String(numero);
+}
+
 function mesAñoKey(row) {
   const m = getValue(row, 'Mes');
   const a = getValue(row, 'Año');
