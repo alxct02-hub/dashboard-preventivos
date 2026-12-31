@@ -436,7 +436,12 @@
           <h2 class="text-xl font-bold" style="color:var(--navy)">Indicadores Mensuales</h2>
           <p class="text-sm text-gray-500 mt-0.5">Cálculo mensual de mantenimiento preventivo por tipo de equipo.</p>
         </div>
-        <span id="indicadoresAnioBadge" class="text-xs font-semibold px-3 py-1 rounded-full" style="background:rgba(30,58,95,0.1);color:var(--navy)"></span>
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-semibold uppercase tracking-wide text-gray-500">Mes</label>
+          <select id="indicadoresMesFilter" onchange="renderIndicadoresMensuales()"
+                  class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white shadow-sm"></select>
+          <span id="indicadoresAnioBadge" class="text-xs font-semibold px-3 py-1 rounded-full" style="background:rgba(30,58,95,0.1);color:var(--navy)"></span>
+        </div>
       </div>
       <div id="indicadoresMensualesContenido"></div>
     </div><!-- /tab-indicadores -->
@@ -543,7 +548,7 @@
 <script src="js/supabase-client.js?v=2"></script>
 <script src="js/historico.js?v=2"></script>
 <script src="js/procesamiento.js?v=2"></script>
-<script src="js/indicadores.js?v=1"></script>
+<script src="js/indicadores.js?v=2"></script>
 <script src="js/datos.js?v=2"></script>
 <script src="js/configuracion.js?v=2"></script>
 <script src="js/kpis.js?v=2"></script>

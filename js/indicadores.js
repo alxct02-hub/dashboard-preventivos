@@ -12,26 +12,45 @@ const INDICADOR_CATEGORIAS = {
 function renderIndicadoresMensuales() {
   const contenedor = document.getElementById('indicadoresMensualesContenido');
   const badge = document.getElementById('indicadoresAnioBadge');
+  const selMesIndicadores = document.getElementById('indicadoresMesFilter');
   if (!contenedor) return;
 
   const anioSeleccionado = document.getElementById('anioFilter')?.value || '';
-  const mesSeleccionado = document.getElementById('mesFilter')?.value || '';
-  const filas = APP.clasificadosFiltrados.filter(r =>
-    (!anioSeleccionado || normalizarAño(getValue(r, 'Año')) === anioSeleccionado) &&
-    (!mesSeleccionado || mesAñoKey(r) === mesSeleccionado)
-  );
-  const meses = [...new Set(filas.map(mesAñoKey).filter(Boolean))].sort(sortMesAño);
+  _actualizarOpcionesMesIndicadores(anioSeleccionado);
 
-  if (badge) {
-    const periodo = mesSeleccionado ? mesSeleccionado : (anioSeleccionado ? `Año ${anioSeleccionado}` : 'Todos los años');
-    badge.textContent = periodo;
-  }
-  if (meses.length === 0) {
-    contenedor.innerHTML = '<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 text-center text-gray-400">No hay servicios para calcular los indicadores mensuales.</div>';
+  const mesSeleccionado = selMesIndicadores?.value || '';
+  if (!mesSeleccionado) {
+    contenedor.innerHTML = '<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 text-center text-gray-400">Selecciona un mes para consultar sus indicadores.</div>';
+    if (badge) badge.textContent = anioSeleccionado ? `Año ${anioSeleccionado}` : 'Todos los años';
     return;
   }
 
-  contenedor.innerHTML = meses.map(mes => _renderIndicadorMes(mes, filas.filter(r => mesAñoKey(r) === mes))).join('');
+  const filas = APP.clasificadosFiltrados.filter(r =>
+    (!anioSeleccionado || normalizarAño(getValue(r, 'Año')) === anioSeleccionado) &&
+    mesAñoKey(r) === mesSeleccionado
+  );
+
+  if (badge) badge.textContent = mesSeleccionado;
+  if (filas.length === 0) {
+    contenedor.innerHTML = '<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 text-center text-gray-400">No hay servicios para el mes seleccionado.</div>';
+    return;
+  }
+
+  contenedor.innerHTML = _renderIndicadorMes(mesSeleccionado, filas);
+}
+
+function _actualizarOpcionesMesIndicadores(anioSeleccionado) {
+  const selMesIndicadores = document.getElementById('indicadoresMesFilter');
+  if (!selMesIndicadores) return;
+  const mesActual = selMesIndicadores.value;
+  const meses = [...new Set(APP.clasificadosFiltrados
+    .filter(r => !anioSeleccionado || normalizarAño(getValue(r, 'Año')) === anioSeleccionado)
+    .map(mesAñoKey)
+    .filter(Boolean))]
+    .sort((a, b) => sortMesAño(b, a));
+  selMesIndicadores.innerHTML = '<option value="">Selecciona un mes</option>' +
+    meses.map(m => `<option value="${m}">${m}</option>`).join('');
+  selMesIndicadores.value = meses.includes(mesActual) ? mesActual : '';
 }
 
 function _renderIndicadorMes(mes, filas) {
